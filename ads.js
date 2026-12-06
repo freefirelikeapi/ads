@@ -1,16 +1,16 @@
 // +-------------------------------------------------------------------------+
 // |                    REMOTE ADS CONFIGURATION FILE                        |
 // |                                                                         |
-// |   Hosted at: https://adscode-74n.pages.dev/ads.js                       |
+// |   Hosted at: https://adscode-12u.pages.dev/ads.js                       |
 // |   Every page loads only this one file:                                  |
-// |     <script src="https://adscode-74n.pages.dev/ads.js" defer></script>  |
+// |     <script src="https://adscode-12u.pages.dev/ads.js" defer></script>  |
 // |                                                                         |
 // |   Edit here to update ads across all connected websites.                |
 // |   Set any ..._ON = false to switch that unit off everywhere.            |
 // +-------------------------------------------------------------------------+
 
 // =========================================================================
-//  AD CODES - ONLY CHANGE THE VALUES BELOW        Updated = v6
+//  AD CODES - ONLY CHANGE THE VALUES BELOW        Updated = v7
 // =========================================================================
 
 // Screens at or below this width get the mobile units, wider screens the
@@ -18,9 +18,10 @@
 // never count as unseen impressions.
 var MOBILE_BREAKPOINT = 768;
 
-// 0  POPUNDER / POP-AD  (avegogglerequest)
-var POPUNDER_ON  = true;
-var POPUNDER_SRC = "https://avegogglerequest.com/fe/ed/39/feed39c0b86611e0333ca5d616dd5d8a.js";
+// 0  POPUNDER / POP-AD  (AdCash - aclib)
+var POPUNDER_ON      = true;
+var POPUNDER_LIB     = "//acscdn.com/script/aclib.js";
+var POPUNDER_ZONE_ID = "12530542";
 
 // 2️⃣ TOP BANNER — DESKTOP (728x90)
 var BANNER_DESKTOP_ON = true;
@@ -105,11 +106,33 @@ function initAds() {
         document.head.appendChild(st);
     }
 
+    // AdCash needs two things the other networks did not: the aclib library
+    // must finish loading before runPop() can be called, and the library looks
+    // itself up by id="aclib". Loading it twice would fire two pops, so bail
+    // out if the tag is already on the page.
     function runPopunder() {
-        if (!POPUNDER_ON || !POPUNDER_SRC) return;
+        if (!POPUNDER_ON || !POPUNDER_ZONE_ID) return;
+        if (document.getElementById("aclib")) return;
+
         var s = document.createElement("script");
-        s.src = POPUNDER_SRC;
+        s.id = "aclib";
+        s.type = "text/javascript";
+        s.src = POPUNDER_LIB;
         s.async = true;
+
+        s.onload = function () {
+            try {
+                if (window.aclib && typeof window.aclib.runPop === "function") {
+                    window.aclib.runPop({ zoneId: POPUNDER_ZONE_ID });
+                }
+            } catch (e) {
+                // A pop failure must never stop the banners below.
+            }
+        };
+        s.onerror = function () {
+            // Blocked by an adblocker. Nothing to do.
+        };
+
         document.head.appendChild(s);
     }
 
